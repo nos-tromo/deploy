@@ -71,7 +71,7 @@ v2.10+).
    | `NEXTEXT_EDGE_SECRET` | yes | Nextext `.env` |
    | `TRANSLATOR_EDGE_SECRET` | yes | translator `.env` |
    | `AUDIT_EDGE_SECRET` (required; no quotes, `$` or spaces) | yes | obs-plane `.env` — obs-plane does not start without it |
-   | `GRAFANA_EDGE_SECRET` (optional) | yes | obs-plane `.env` |
+   | `GRAFANA_EDGE_SECRET` (required since obs-plane v0.18.0) | yes | obs-plane `.env` |
    | docint's service token | — | Nextext `NEXTEXT_SERVICE_TOKENS=docint=<token>`, docint `NEXTEXT_API_KEY=<token>` |
    | `QDRANT_API_KEY` (now required by data-plane) | — | data-plane and docint; keep the existing value if the host has one |
 

@@ -133,14 +133,17 @@ edge-plane's docs:
 
 - **Edge secrets.** The gateway sends each app its own `X-Edge-Secret`,
   and the app trusts the `X-Auth-*` identity headers only when it matches
-  (edge-plane `docs/identity-contract.md` § Edge secret). Generate one value
-  per app with `openssl rand -hex 32`, and put it into edge-plane's
-  `.env` and the app's `.env` under the same name: `DOCINT_EDGE_SECRET`,
-  `NEXTEXT_EDGE_SECRET`, `TRANSLATOR_EDGE_SECRET`, `GHOSTWRITER_EDGE_SECRET`.
-  obs-plane's two Grafanas work the same way, with the values in obs-plane's
-  `.env`: `GRAFANA_EDGE_SECRET` (optional)
-  and `AUDIT_EDGE_SECRET` (required: without it the audit-trail viewer
-  refuses every request). Two service-to-service callers, docint → Nextext
+  (edge-plane `docs/identity-contract.md` § Edge secret). Each app has its
+  own value, the same in edge-plane's `.env` and the app's `.env` under the
+  same name: `DOCINT_EDGE_SECRET`, `NEXTEXT_EDGE_SECRET`,
+  `TRANSLATOR_EDGE_SECRET`, `GHOSTWRITER_EDGE_SECRET`. obs-plane's two
+  Grafanas work the same way, with the values in obs-plane's `.env`:
+  `GRAFANA_EDGE_SECRET` and `AUDIT_EDGE_SECRET`. All six are required:
+  edge-plane (since v0.20.0) and obs-plane (since v0.18.0) do not start
+  without them, and every compose target there, `make down` included,
+  stops until they are set. `make env ENV_GENERATE=1` generates each one
+  into both files; on an upgrade, run it right after `make pull`, before
+  `make up` or `make down`. Two service-to-service callers, docint → Nextext
   and Ghostwriter → Nextext, each use a token instead: the same value in
   Nextext's `NEXTEXT_SERVICE_TOKENS` (`docint=<token>,ghostwriter=<token>`)
   and in the caller's `NEXTEXT_API_KEY` (groups `nextext-token` and
