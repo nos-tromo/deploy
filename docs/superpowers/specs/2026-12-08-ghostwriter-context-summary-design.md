@@ -134,8 +134,14 @@ today, before either pass.
 `FitReport` gains `thinned_turns`: the turns taken that have tool rounds and were replayed without them. `trimmed`
 stays `replayed_turns < past_turns`, and it now means pass A left turns out.
 
-A new notice `context_thinned` is told like `context_trimmed`: from the message's first round, once, before any text,
-and stored with the answer. It is a chat-level notice, shown in the composer note only.
+A new notice `context_thinned` is told like `context_trimmed`, and stored with the answer. It is a chat-level notice,
+shown in the composer note only. Both are told once per answer, before the text of the first round they hold for:
+the first round, a later one whose tool results took the room, or a Continue's round. A summary cut or left out for
+want of room is a trim too. *(Owner, 2026-12-12: no trim goes untold. The first version told the first round's only.)*
+
+A new notice `reasoning_no_room` follows the trim of a reasoning message whose system prompt, tools and question alone
+fill the budget, where a plain round would have room for earlier turns. No summary can make room then, and a new chat
+does not help; turning reasoning off does. *(Owner, 2026-12-12.)*
 
 `fit` and `next_prompt_tokens` take a new argument `summary: str | None`. `fit` appends it to the system message as a
 delimited block (§5.3), counted as part of that message. It cuts the summary to a quarter of the round's budget, at a
@@ -265,10 +271,21 @@ migrated one.
 |---|---|
 | The summary is being written | The draft reads "Summarising earlier messages…" until the `answering` status; Stop works |
 | The chat has a summary | A divider after `through_message_id`, opening to the summary (§5.8) |
-| `context_thinned` | The composer note: "Tool results of earlier messages are no longer sent to the model; their answers are." |
-| `context_trimmed` (passes spent, summary failed, or summaries off) | The composer note, as today, with **New chat** |
-| Nearly full (ring ≥ 80 %), summaries on | The composer note: "Earlier parts of this chat will soon be summarised." No button |
-| Nearly full, summaries off | The composer note as today, with **New chat** |
+| The context window's state | The composer note: one line, for the state that matters most (below) |
+
+The note shows the first of these that holds. *(Owner, 2026-12-12: one state at a time, short, and it may name the
+context window. Nearly full and trimmed side by side contradicted each other.)*
+
+| State | Line | Offer |
+|---|---|---|
+| `reasoning_no_room`, the reasoning switch on | With reasoning, the context window is too small – the model misses earlier messages. | Turn reasoning off |
+| `context_trimmed`, ring ≥ 80 % | Earlier messages no longer fit in the context window. | New chat |
+| Nearly full (ring ≥ 80 %), summaries on | Context window nearly full – earlier messages will soon be summarised. | none |
+| Nearly full, summaries off | Context window nearly full – earlier messages will soon drop out. | New chat |
+| `context_trimmed`, ring below 80 % | For this answer, earlier messages did not fit in the context window. | none: the next message has room |
+| `context_thinned` | Earlier messages are in the context window without their tool results. | none |
+
+Nearly full and thinned share one line. With the switch off, `reasoning_no_room` and its trim are not said.
 
 The draft's state comes over SSE as a new frame `status`, from a new `StatusEvent(state)` in the `TurnEvent` union:
 `{"state": "summarising"}` before the first pass, and `{"state": "answering"}` once the compaction ends, however it
@@ -327,10 +344,13 @@ might keep it high after a compaction. Pictures of earlier questions no longer c
 - Where the room is small, a summary may run on most messages (§5.3).
 - The user's requests carry over only as well as the summariser keeps them. The divider shows them, so the user can
   check.
-- Later rounds of a message can still push earlier turns out when their own tool results need the room. As today, this
-  is not told; `document_partial` covers what the model paged past.
+- Later rounds of a message can still push earlier turns out when their own tool results need the room: a compaction
+  runs only before the first round. It is told (`context_trimmed`), and the next message has the turns again.
+- With a small context, reasoning can leave no room at all: near the 22,000 minimum its prompt budget of about 8,000
+  tokens is below the estimate of the system prompt and the tools alone. It is told (`reasoning_no_room`).
 - A message too large on its own still ends in the `context` error.
-- The ring is an estimate at `CHARS_PER_TOKEN` 3, as before.
+- The ring is an estimate at `CHARS_PER_TOKEN` 3, as before. Each round's log line gives the prompt's tokens as the
+  router counted them and as estimated, so that the estimate can be measured on vLLM before it is changed.
 
 ### 5.11 Left to the builder
 
